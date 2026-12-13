@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -51,11 +52,31 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        buildUi()
-        refreshTabStyles()
-        renderCalendar()
-        renderSelectedDay()
-        updateDiffResult()
+        try {
+            buildUi()
+            refreshTabStyles()
+            renderCalendar()
+            renderSelectedDay()
+            updateDiffResult()
+        } catch (t: Throwable) {
+            val trace = Log.getStackTraceString(t)
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#0B1320"))
+                setPadding(dp(16), dp(24), dp(16), dp(16))
+            }
+            box.addView(makeText("Calendar ত্রুটি পাওয়া গেছে", 18f, "#FCA5A5", bold = true))
+            val btnCopy = smallBtn("এরর কপি করুন", "#2563EB", "#FFFFFF") {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Calendar Error", trace))
+                Toast.makeText(this, "কপি হয়েছে", Toast.LENGTH_SHORT).show()
+            }
+            box.addView(btnCopy, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10); bottomMargin = dp(10) })
+            val sc = ScrollView(this)
+            sc.addView(makeText(trace, 11.5f, "#E2E8F0"))
+            box.addView(sc, LinearLayout.LayoutParams(-1, 0, 1f))
+            setContentView(box)
+        }
     }
 
     private fun refreshTabStyles() {
@@ -310,8 +331,8 @@ class MainActivity : Activity() {
         val remDays = totalDays % 7
         tvDiffResult.text =
             "${BanglaCalendar.toBanglaDigits(p.years)} বছর  ${BanglaCalendar.toBanglaDigits(p.months)} মাস  ${BanglaCalendar.toBanglaDigits(p.days)} দিন\n\n" +
-            "মোট দিন: ${BanglaCalendar.toBanglaDigits(totalDays.toInt())} দিন\n" +
-            "সপ্তাহ হিসেবে: ${BanglaCalendar.toBanglaDigits(weeks.toInt())} সপ্তাহ ${BanglaCalendar.toBanglaDigits(remDays.toInt())} দিন"
+            "মোট দিন: ${BanglaCalendar.toBanglaDigits(totalDays.toString())} দিন\n" +
+            "সপ্তাহ হিসেবে: ${BanglaCalendar.toBanglaDigits(weeks.toString())} সপ্তাহ ${BanglaCalendar.toBanglaDigits(remDays.toString())} দিন"
     }
 
     private fun pickDate(initial: LocalDate, onPicked: (LocalDate) -> Unit) {
@@ -455,10 +476,7 @@ class MainActivity : Activity() {
         diffCard.addView(tvDiffResult, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         diffPanel.addView(diffCard)
 
-        val frame = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        frame.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        frame.addView(diffPanel, LinearLayout.LayoutParams(-1, -2))
-        // Keep diffPanel inside root properly
+
         root.addView(diffPanel, LinearLayout.LayoutParams(-1, -2))
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 

@@ -44,6 +44,28 @@ class MainActivity : Activity() {
     private lateinit var btnDate2: Button
     private lateinit var tvDiffResult: TextView
 
+
+    private var isLightTheme = false
+    private fun cPage() = if (isLightTheme) "#F8FAFC" else "#0B1320"
+    private fun cCard() = if (isLightTheme) "#FFFFFF" else "#131E30"
+    private fun cSub() = if (isLightTheme) "#F1F5F9" else "#0F172A"
+    private fun cDeep() = if (isLightTheme) "#E2E8F0" else "#0B1320"
+    private fun cStroke() = if (isLightTheme) "#CBD5E1" else "#24324A"
+    private fun cText() = if (isLightTheme) "#0F172A" else "#F8FAFC"
+    private fun cSubText() = if (isLightTheme) "#475569" else "#94A3B8"
+    private fun cMuted() = if (isLightTheme) "#64748B" else "#64748B"
+    private fun cAccent() = if (isLightTheme) "#0284C7" else "#38BDF8"
+    private fun cGreen() = if (isLightTheme) "#059669" else "#34D399"
+    private fun cRed() = if (isLightTheme) "#DC2626" else "#FCA5A5"
+    private fun cRedSoft() = if (isLightTheme) "#FEE2E2" else "#450A0A"
+    private fun cTodayBg() = if (isLightTheme) "#DBEAFE" else "#1E3A8A"
+    private fun cTodayTxt() = if (isLightTheme) "#1E40AF" else "#FFFFFF"
+
+    private fun toggleTheme() {
+        getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).edit().putBoolean("is_light", !isLightTheme).apply()
+        recreate()
+    }
+
     private var activeTab = 0
     private var currentMonthDate: LocalDate = LocalDate.now().withDayOfMonth(1)
     private var selectedDate: LocalDate = LocalDate.now()
@@ -51,6 +73,8 @@ class MainActivity : Activity() {
     private var diffDate2: LocalDate = LocalDate.now().plusDays(30)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        isLightTheme = getSharedPreferences("theme_prefs", Context.MODE_PRIVATE).getBoolean("is_light", false)
+        setTheme(if (isLightTheme) android.R.style.Theme_DeviceDefault_Light_NoActionBar else android.R.style.Theme_DeviceDefault_NoActionBar)
         super.onCreate(savedInstanceState)
         try {
             buildUi()
@@ -62,7 +86,7 @@ class MainActivity : Activity() {
             val trace = Log.getStackTraceString(t)
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundColor(Color.parseColor("#0B1320"))
+                setBackgroundColor(Color.parseColor(cPage()))
                 setPadding(dp(16), dp(24), dp(16), dp(16))
             }
             box.addView(makeText("Calendar ত্রুটি পাওয়া গেছে", 18f, "#FCA5A5", bold = true))
@@ -82,8 +106,8 @@ class MainActivity : Activity() {
     private fun refreshTabStyles() {
         tabButtons.forEachIndexed { idx, b ->
             val act = idx == activeTab
-            b.background = roundBg(if (act) "#2563EB" else "#131E30", 10, if (act) "#60A5FA" else "#24324A")
-            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else "#94A3B8"))
+            b.background = roundBg(if (act) "#2563EB" else cCard(), 10, if (act) "#60A5FA" else cStroke())
+            b.setTextColor(Color.parseColor(if (act) "#FFFFFF" else cSubText()))
         }
         calPanel.visibility = if (activeTab == 0) View.VISIBLE else View.GONE
         diffPanel.visibility = if (activeTab == 1) View.VISIBLE else View.GONE
@@ -110,7 +134,7 @@ class MainActivity : Activity() {
         val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (i in weekDays.indices) {
             val isFriSat = (i == 5 || i == 6)
-            val tv = makeText(weekDays[i], 11.5f, if (isFriSat) "#F87171" else "#94A3B8", bold = true).apply {
+            val tv = makeText(weekDays[i], 11.5f, if (isFriSat) cRed() else cSubText(), bold = true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(4), 0, dp(6))
             }
@@ -149,8 +173,8 @@ class MainActivity : Activity() {
                         setPadding(dp(2), dp(4), dp(2), dp(4))
                         background = when {
                             isSelected -> roundBg("#2563EB", 10, "#93C5FD")
-                            isToday -> roundBg("#1E3A8A", 10, "#38BDF8")
-                            else -> roundBg("#0F172A", 10)
+                            isToday -> roundBg(cTodayBg(), 10, cAccent())
+                            else -> roundBg(cSub(), 10)
                         }
                         setOnClickListener {
                             selectedDate = cellDate
@@ -160,16 +184,17 @@ class MainActivity : Activity() {
                     }
 
                     val enColor = when {
-                        isSelected || isToday -> "#FFFFFF"
-                        isHoliday || isFriSat -> "#FCA5A5"
-                        else -> "#F8FAFC"
+                        isSelected -> "#FFFFFF"
+                        isToday -> cTodayTxt()
+                        isHoliday || isFriSat -> cRed()
+                        else -> cText()
                     }
                     val tvEn = makeText(d.toString(), 14f, enColor, bold = true).apply { gravity = Gravity.CENTER }
                     val dotStr = (if (isHoliday) "•" else "") + (if (hasNote) "◦" else "")
                     val tvBn = makeText(
                         BanglaCalendar.toBanglaDigits(bn.day) + if (dotStr.isNotEmpty()) " $dotStr" else "",
                         9.5f,
-                        if (isSelected) "#DBEAFE" else if (isHoliday) "#F87171" else "#64748B"
+                        if (isSelected) "#DBEAFE" else if (isHoliday) cRed() else cMuted()
                     ).apply { gravity = Gravity.CENTER }
 
                     cell.addView(tvEn)
@@ -187,12 +212,12 @@ class MainActivity : Activity() {
         monthHolidayContainer.removeAllViews()
         val mHols = CalendarStore.getHolidaysForMonth(year, month)
         if (mHols.isEmpty()) {
-            monthHolidayContainer.addView(makeText("এই মাসে নির্ধারিত সরকারি ছুটি নেই।", 12f, "#64748B"))
+            monthHolidayContainer.addView(makeText("এই মাসে নির্ধারিত সরকারি ছুটি নেই।", 12f, cMuted()))
         } else {
             for (h in mHols) {
                 val line = "${BanglaCalendar.toBanglaDigits(h.day)} ${BanglaCalendar.EN_MONTHS_BN[month - 1]} — ${h.title}" +
                     if (h.note.isNotEmpty()) " (${h.note})" else ""
-                monthHolidayContainer.addView(makeText("• $line", 12f, "#FCA5A5").apply {
+                monthHolidayContainer.addView(makeText("• $line", 12f, cRed()).apply {
                     setPadding(0, dp(3), 0, dp(3))
                 })
             }
@@ -209,8 +234,8 @@ class MainActivity : Activity() {
 
         val hols = CalendarStore.holidaysOn(selectedDate)
         for (h in hols) {
-            val box = makeText("🎉 ${h.title}" + if (h.note.isNotEmpty()) "\n(${h.note})" else "", 12.5f, "#FCA5A5", bold = true).apply {
-                background = roundBg("#450A0A", 10)
+            val box = makeText("🎉 ${h.title}" + if (h.note.isNotEmpty()) "\n(${h.note})" else "", 12.5f, cRed(), bold = true).apply {
+                background = roundBg(cRedSoft(), 10)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
             }
             selectedDetailsContainer.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
@@ -218,18 +243,18 @@ class MainActivity : Activity() {
 
         val notes = CalendarStore.notesForDate(this, selectedDate)
         if (notes.isEmpty()) {
-            selectedDetailsContainer.addView(makeText("এই তারিখে কোনো ব্যক্তিগত নোট নেই।", 12f, "#64748B"))
+            selectedDetailsContainer.addView(makeText("এই তারিখে কোনো ব্যক্তিগত নোট নেই।", 12f, cMuted()))
         } else {
             for (n in notes) {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    background = roundBg("#0B1320", 10, "#1E293B")
+                    background = roundBg(cDeep(), 10, cStroke())
                     setPadding(dp(10), dp(8), dp(8), dp(8))
                 }
-                row.addView(makeText("📌 ${n.text}", 12.5f, "#E2E8F0"), LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(smallBtn("এডিট", "#1E293B", "#94A3B8") { showNoteDialog(n) })
-                row.addView(smallBtn("মুছুন", "#450A0A", "#FCA5A5") {
+                row.addView(makeText("📌 ${n.text}", 12.5f, cText()), LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(smallBtn("এডিট", cSub(), cSubText()) { showNoteDialog(n) })
+                row.addView(smallBtn("মুছুন", cRedSoft(), cRed()) {
                     AlertDialog.Builder(this)
                         .setTitle("নোট মুছবেন?")
                         .setMessage(n.text)
@@ -344,7 +369,7 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B1320"))
+            setBackgroundColor(Color.parseColor(cPage()))
             setPadding(dp(14), dp(22), dp(14), dp(12))
         }
 
@@ -353,15 +378,16 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        head.addView(makeText("📅 Calendar", 21f, "#F8FAFC", bold = true), LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(smallBtn("আজ", "#1E3A8A", "#93C5FD") {
+        head.addView(makeText("📅 Calendar", 21f, cText(), bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(smallBtn(if (isLightTheme) "🌙" else "☀️", cCard(), cText()) { toggleTheme() })
+        head.addView(smallBtn("আজ", cTodayBg(), cTodayTxt()) {
             val now = LocalDate.now()
             currentMonthDate = now.withDayOfMonth(1)
             selectedDate = now
             renderCalendar()
             renderSelectedDay()
         })
-        head.addView(smallBtn("ব্যাকআপ", "#131E30", "#94A3B8") { showBackupDialog() })
+        head.addView(smallBtn("ব্যাকআপ", cCard(), cSubText()) { showBackupDialog() })
         root.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         // Tabs
@@ -396,7 +422,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val btnPrev = smallBtn("◀", "#0F172A", "#E2E8F0") {
+        val btnPrev = smallBtn("◀", cSub(), cText()) {
             currentMonthDate = currentMonthDate.minusMonths(1)
             renderCalendar()
         }
@@ -405,11 +431,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setOnClickListener { showJumpMonthDialog() }
         }
-        tvMonthTitle = makeText("", 17f, "#F8FAFC", bold = true).apply { gravity = Gravity.CENTER }
-        tvBanglaMonthHeader = makeText("", 11.5f, "#38BDF8").apply { gravity = Gravity.CENTER }
+        tvMonthTitle = makeText("", 17f, cText(), bold = true).apply { gravity = Gravity.CENTER }
+        tvBanglaMonthHeader = makeText("", 11.5f, cAccent()).apply { gravity = Gravity.CENTER }
         titleCol.addView(tvMonthTitle); titleCol.addView(tvBanglaMonthHeader)
 
-        val btnNext = smallBtn("▶", "#0F172A", "#E2E8F0") {
+        val btnNext = smallBtn("▶", cSub(), cText()) {
             currentMonthDate = currentMonthDate.plusMonths(1)
             renderCalendar()
         }
@@ -429,8 +455,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val selTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tvSelectedHeader = makeText("", 15.5f, "#F8FAFC", bold = true)
-        tvSelectedBangla = makeText("", 12f, "#34D399", bold = true)
+        tvSelectedHeader = makeText("", 15.5f, cText(), bold = true)
+        tvSelectedBangla = makeText("", 12f, cGreen(), bold = true)
         selTitles.addView(tvSelectedHeader); selTitles.addView(tvSelectedBangla)
 
         val btnAddNote = smallBtn("+ নোট", "#2563EB", "#FFFFFF") { showNoteDialog(null) }
@@ -444,7 +470,7 @@ class MainActivity : Activity() {
 
         // Month Holidays Card
         val holCard = cardLayout()
-        holCard.addView(makeText("🇧🇩 এই মাসের ছুটির দিন", 13.5f, "#F8FAFC", bold = true))
+        holCard.addView(makeText("🇧🇩 এই মাসের ছুটির দিন", 13.5f, cText(), bold = true))
         monthHolidayContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         holCard.addView(monthHolidayContainer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         calPanel.addView(holCard)
@@ -454,21 +480,21 @@ class MainActivity : Activity() {
         // 2. DATE DIFF PANEL
         diffPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val diffCard = cardLayout()
-        diffCard.addView(makeText("📆 দুটি তারিখের ব্যবধান / বয়স হিসাব", 15f, "#F8FAFC", bold = true))
+        diffCard.addView(makeText("📆 দুটি তারিখের ব্যবধান / বয়স হিসাব", 15f, cText(), bold = true))
         btnDate1 = Button(this).apply {
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            background = roundBg("#0F172A", 12, "#24324A")
+            setTextColor(Color.parseColor(cText()))
+            background = roundBg(cSub(), 12, cStroke())
             setOnClickListener { pickDate(diffDate1) { diffDate1 = it; updateDiffResult() } }
         }
         btnDate2 = Button(this).apply {
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            background = roundBg("#0F172A", 12, "#24324A")
+            setTextColor(Color.parseColor(cText()))
+            background = roundBg(cSub(), 12, cStroke())
             setOnClickListener { pickDate(diffDate2) { diffDate2 = it; updateDiffResult() } }
         }
-        tvDiffResult = makeText("", 15.5f, "#34D399", bold = true).apply {
-            background = roundBg("#0B1320", 14, "#1E293B")
+        tvDiffResult = makeText("", 15.5f, cGreen(), bold = true).apply {
+            background = roundBg(cDeep(), 14, cStroke())
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         diffCard.addView(btnDate1, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
@@ -485,7 +511,7 @@ class MainActivity : Activity() {
 
     private fun cardLayout(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = roundBg("#131E30", 18, "#24324A")
+        background = roundBg(cCard(), 18, cStroke())
         setPadding(dp(14), dp(14), dp(14), dp(14))
     }
 

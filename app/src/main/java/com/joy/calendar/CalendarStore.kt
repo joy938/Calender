@@ -22,14 +22,21 @@ data class DayNote(
 object CalendarStore {
     private const val PREF = "calendar_prefs"
     private const val KEY_NOTES = "notes_json"
+    private const val KEY_PANJIKA_REMINDER = "panjika_reminder_on"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
-    // Fixed & 2026-2027 Bangladesh public/religious holidays
+    fun isPanjikaReminderEnabled(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(KEY_PANJIKA_REMINDER, false)
+
+    fun setPanjikaReminderEnabled(ctx: Context, enabled: Boolean) {
+        prefs(ctx).edit().putBoolean(KEY_PANJIKA_REMINDER, enabled).apply()
+    }
+
+    // Fixed & 2026-2027 Bangladesh public holidays
     fun getHolidaysForMonth(year: Int, month: Int): List<Holiday> {
         val list = ArrayList<Holiday>()
 
-        // Fixed national holidays (all years)
         when (month) {
             2 -> list.add(Holiday(2, 21, "শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস"))
             3 -> list.add(Holiday(3, 26, "স্বাধীনতা ও জাতীয় দিবস"))
@@ -42,7 +49,6 @@ object CalendarStore {
             }
         }
 
-        // Lunar / Variable holidays for 2026 & 2027
         if (year == 2026) {
             when (month) {
                 2 -> list.add(Holiday(2, 4, "শব-ই-বরাত", "চাঁদ দেখার ওপর নির্ভরশীল"))
@@ -82,8 +88,104 @@ object CalendarStore {
         return list.sortedBy { it.day }
     }
 
+    // Hindu Puja & Major Festivals (2026 & 2027)
+    fun getHinduFestivalsForMonth(year: Int, month: Int): List<Holiday> {
+        val list = ArrayList<Holiday>()
+        if (month == 1 && year != 2026 && year != 2027) {
+            list.add(Holiday(1, 14, "পৌষ সংক্রান্তি / মকর সংক্রান্তি"))
+        }
+        if (month == 4) {
+            list.add(Holiday(4, 13, "চৈত্র সংক্রান্তি"))
+        }
+        if (month == 9 && year != 2026 && year != 2027) {
+            list.add(Holiday(9, 17, "বিশ্বকর্মা পূজা"))
+        }
+
+        if (year == 2026) {
+            when (month) {
+                1 -> {
+                    list.add(Holiday(1, 14, "পৌষ সংক্রান্তি (মকর সংক্রান্তি)"))
+                    list.add(Holiday(1, 23, "সরস্বতী পূজা (শ্রীপঞ্চমী)"))
+                }
+                2 -> list.add(Holiday(2, 15, "মহাশিবরাত্রি"))
+                3 -> {
+                    list.add(Holiday(3, 3, "দোলযাত্রা (গৌর পূর্ণিমা)"))
+                    list.add(Holiday(3, 26, "বাসন্তী মহাষ্টমী ও রাম নবমী"))
+                }
+                4 -> list.add(Holiday(4, 19, "অক্ষয় তৃতীয়া"))
+                7 -> {
+                    list.add(Holiday(7, 16, "রথযাত্রা"))
+                    list.add(Holiday(7, 24, "উল্টো রথযাত্রা"))
+                    list.add(Holiday(7, 29, "গুরু পূর্ণিমা"))
+                }
+                8 -> list.add(Holiday(8, 28, "রাখী পূর্ণিমা / ঝুলন সমাপ্তি"))
+                9 -> {
+                    list.add(Holiday(9, 4, "শ্রীকৃষ্ণ জন্মাষ্টমী"))
+                    list.add(Holiday(9, 17, "বিশ্বকর্মা পূজা"))
+                }
+                10 -> {
+                    list.add(Holiday(10, 10, "মহালয়া (দেবীপক্ষ সূচনা)"))
+                    list.add(Holiday(10, 16, "দুর্গাপূজা — মহাষষ্ঠী"))
+                    list.add(Holiday(10, 17, "দুর্গাপূজা — মহাসপ্তমী"))
+                    list.add(Holiday(10, 18, "দুর্গাপূজা — মহাষ্টমী"))
+                    list.add(Holiday(10, 19, "দুর্গাপূজা — মহানবমী"))
+                    list.add(Holiday(10, 20, "বিজয়া দশমী"))
+                    list.add(Holiday(10, 25, "কোজাগরী লক্ষ্মীপূজা"))
+                }
+                11 -> {
+                    list.add(Holiday(11, 8, "শ্যামা পূজা (কালীপূজা ও দীপাবলি)"))
+                    list.add(Holiday(11, 11, "ভ্রাতৃদ্বিতীয়া (ভাইফোঁটা)"))
+                    list.add(Holiday(11, 18, "জগদ্ধাত্রী পূজা (নবমী)"))
+                    list.add(Holiday(11, 24, "রাসযাত্রা"))
+                }
+            }
+        } else if (year == 2027) {
+            when (month) {
+                1 -> list.add(Holiday(1, 14, "পৌষ সংক্রান্তি (মকর সংক্রান্তি)"))
+                2 -> list.add(Holiday(2, 11, "সরস্বতী পূজা (শ্রীপঞ্চমী)"))
+                3 -> {
+                    list.add(Holiday(3, 6, "মহাশিবরাত্রি"))
+                    list.add(Holiday(3, 22, "দোলযাত্রা (গৌর পূর্ণিমা)"))
+                }
+                4 -> list.add(Holiday(4, 15, "বাসন্তী পূজা ও রাম নবমী"))
+                5 -> list.add(Holiday(5, 9, "অক্ষয় তৃতীয়া"))
+                7 -> {
+                    list.add(Holiday(7, 5, "রথযাত্রা"))
+                    list.add(Holiday(7, 13, "উল্টো রথযাত্রা"))
+                    list.add(Holiday(7, 18, "গুরু পূর্ণিমা"))
+                }
+                8 -> {
+                    list.add(Holiday(8, 17, "রাখী পূর্ণিমা"))
+                    list.add(Holiday(8, 25, "শ্রীকৃষ্ণ জন্মাষ্টমী"))
+                }
+                9 -> {
+                    list.add(Holiday(9, 17, "বিশ্বকর্মা পূজা"))
+                    list.add(Holiday(9, 29, "মহালয়া (দেবীপক্ষ সূচনা)"))
+                }
+                10 -> {
+                    list.add(Holiday(10, 6, "দুর্গাপূজা — মহাষষ্ঠী"))
+                    list.add(Holiday(10, 7, "দুর্গাপূজা — মহাসপ্তমী"))
+                    list.add(Holiday(10, 8, "দুর্গাপূজা — মহাষ্টমী"))
+                    list.add(Holiday(10, 9, "দুর্গাপূজা — মহানবমী"))
+                    list.add(Holiday(10, 10, "বিজয়া দশমী"))
+                    list.add(Holiday(10, 14, "কোজাগরী লক্ষ্মীপূজা"))
+                    list.add(Holiday(10, 29, "শ্যামা পূজা (কালীপূজা ও দীপাবলি)"))
+                }
+                11 -> {
+                    list.add(Holiday(11, 1, "ভ্রাতৃদ্বিতীয়া (ভাইফোঁটা)"))
+                    list.add(Holiday(11, 8, "জগদ্ধাত্রী পূজা (নবমী)"))
+                    list.add(Holiday(11, 14, "রাসযাত্রা"))
+                }
+            }
+        }
+        return list.sortedBy { it.day }
+    }
+
     fun holidaysOn(date: LocalDate): List<Holiday> =
         getHolidaysForMonth(date.year, date.monthValue).filter { it.day == date.dayOfMonth }
+
+    fun hinduFestivalsOn(date: LocalDate): List<Holiday> =
+        getHinduFestivalsForMonth(date.year, date.monthValue).filter { it.day == date.dayOfMonth }
 
     fun getAllNotes(ctx: Context): MutableList<DayNote> {
         val raw = prefs(ctx).getString(KEY_NOTES, "[]") ?: "[]"
